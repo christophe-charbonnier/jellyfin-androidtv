@@ -27,6 +27,7 @@ import org.jellyfin.androidtv.preference.UserPreferences;
 import org.jellyfin.androidtv.preference.constant.ClockBehavior;
 import org.jellyfin.androidtv.ui.playback.PlaybackController;
 import org.jellyfin.androidtv.ui.playback.overlay.action.AndroidAction;
+import org.jellyfin.androidtv.ui.playback.overlay.action.AudioDelayAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.ChannelBarChannelAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.ChapterAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.ClosedCaptionsAction;
@@ -48,6 +49,8 @@ import org.koin.java.KoinJavaComponent;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.List;
 
 public class CustomPlaybackTransportControlGlue extends PlaybackTransportControlGlue<VideoPlayerAdapter> {
 
@@ -61,6 +64,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     private ClosedCaptionsAction closedCaptionsAction;
     private SelectQualityAction selectQualityAction;
     private PlaybackSpeedAction playbackSpeedAction;
+    private AudioDelayAction audioDelayAction;
     private ZoomAction zoomAction;
     private ChapterAction chapterAction;
 
@@ -82,6 +86,10 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     private Runnable mRefreshViewVisibility;
 
     private LinearLayout mButtonRef;
+
+    // Labelled buttons shown below the seek bar instead of the leanback control rows
+    private ActionPillBar pillBar;
+    private final List<Action> pillActions = new ArrayList<>();
 
     CustomPlaybackTransportControlGlue(Context context, VideoPlayerAdapter playerAdapter, PlaybackController playbackController) {
         super(context, playerAdapter);
@@ -111,9 +119,11 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
 
         closedCaptionsAction.removePopup();
         playbackSpeedAction.dismissPopup();
+        audioDelayAction.dismissDialog();
         selectAudioAction.dismissPopup();
         selectQualityAction.dismissPopup();
         zoomAction.dismissPopup();
+        chapterAction.dismissPanel();
 
         super.onDetachedFromHost();
     }
@@ -161,6 +171,24 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
                     bar.addView(rl, 0, rlp);
                 }
 
+                // Play/pause and seeking are done on the seek bar itself, options use the pill bar
+                View controlsDock = vh.view.findViewById(androidx.leanback.R.id.controls_dock);
+                if (controlsDock != null) controlsDock.setVisibility(View.GONE);
+                View secondaryControlsDock = vh.view.findViewById(androidx.leanback.R.id.secondary_controls_dock);
+                if (secondaryControlsDock != null) secondaryControlsDock.setVisibility(View.GONE);
+
+                ViewGroup transportRow = vh.view.findViewById(androidx.leanback.R.id.transport_row);
+                pillBar = new ActionPillBar(parent.getContext(), (action, view) -> {
+                    onPillClicked(action, view);
+                    return kotlin.Unit.INSTANCE;
+                });
+                LinearLayout.LayoutParams pillBarParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+                pillBarParams.topMargin = Math.round(16 * parent.getResources().getDisplayMetrics().density);
+                transportRow.addView(pillBar, pillBarParams);
+                pillBar.setActions(pillActions);
+
                 return vh;
             }
 
@@ -193,24 +221,28 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         skipPreviousAction = new SkipPreviousAction(context);
         skipNextAction = new SkipNextAction(context);
         selectAudioAction = new SelectAudioAction(context, this);
-        selectAudioAction.setLabels(new String[]{context.getString(R.string.lbl_audio_track)});
+        skipPreviousAction.setLabel1(context.getString(R.string.lbl_previous_short));
+        skipNextAction.setLabel1(context.getString(R.string.lbl_next_short));
+        selectAudioAction.setLabels(new String[]{context.getString(R.string.pref_audio)});
         closedCaptionsAction = new ClosedCaptionsAction(context, this);
-        closedCaptionsAction.setLabels(new String[]{context.getString(R.string.lbl_subtitle_track)});
+        closedCaptionsAction.setLabels(new String[]{context.getString(R.string.pref_subtitles)});
         selectQualityAction = new SelectQualityAction(context, this, KoinJavaComponent.get(UserPreferences.class));
         selectQualityAction.setLabels(new String[]{context.getString(R.string.lbl_quality_profile)});
         playbackSpeedAction = new PlaybackSpeedAction(context, this, playbackController);
         playbackSpeedAction.setLabels(new String[]{context.getString(R.string.lbl_playback_speed)});
+        audioDelayAction = new AudioDelayAction(context, this);
+        audioDelayAction.setLabels(new String[]{context.getString(R.string.lbl_audio_delay)});
         zoomAction = new ZoomAction(context, this);
         zoomAction.setLabels(new String[]{context.getString(R.string.lbl_zoom)});
         chapterAction = new ChapterAction(context, this);
-        chapterAction.setLabels(new String[]{context.getString(R.string.lbl_chapters)});
+        chapterAction.setLabels(new String[]{context.getString(R.string.chapters)});
 
         previousLiveTvChannelAction = new PreviousLiveTvChannelAction(context, this);
-        previousLiveTvChannelAction.setLabels(new String[]{context.getString(R.string.lbl_prev_item)});
+        previousLiveTvChannelAction.setLabels(new String[]{context.getString(R.string.lbl_previous_channel_short)});
         channelBarChannelAction = new ChannelBarChannelAction(context, this);
         channelBarChannelAction.setLabels(new String[]{context.getString(R.string.lbl_other_channels)});
         guideAction = new GuideAction(context, this);
-        guideAction.setLabels(new String[]{context.getString(R.string.lbl_live_tv_guide)});
+        guideAction.setLabels(new String[]{context.getString(R.string.lbl_guide_short)});
         recordAction = new RecordAction(context, this);
         recordAction.setLabels(new String[]{
                 context.getString(R.string.lbl_record),
@@ -234,55 +266,33 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         if (secondaryActionsAdapter.size() > 0)
             secondaryActionsAdapter.clear();
 
-        // Primary Items
-        primaryActionsAdapter.add(playPauseAction);
         VideoPlayerAdapter playerAdapter = getPlayerAdapter();
+        pillActions.clear();
 
-        if (playerAdapter.canSeek()) {
-            primaryActionsAdapter.add(rewindAction);
-            primaryActionsAdapter.add(fastForwardAction);
-        }
-
-        if (playerAdapter.hasSubs()) {
-            primaryActionsAdapter.add(closedCaptionsAction);
-        }
-
-        if (playerAdapter.hasMultiAudio()) {
-            primaryActionsAdapter.add(selectAudioAction);
-        }
+        if (playerAdapter.hasChapters()) pillActions.add(chapterAction);
+        if (playerAdapter.hasSubs()) pillActions.add(closedCaptionsAction);
+        if (playerAdapter.hasMultiAudio()) pillActions.add(selectAudioAction);
+        pillActions.add(audioDelayAction);
+        pillActions.add(zoomAction);
+        if (playerAdapter.hasPreviousItem()) pillActions.add(skipPreviousAction);
+        if (playerAdapter.hasNextItem()) pillActions.add(skipNextAction);
 
         if (playerAdapter.isLiveTv()) {
-            primaryActionsAdapter.add(channelBarChannelAction);
-            primaryActionsAdapter.add(guideAction);
-        }
-
-        // Secondary Items
-        if (playerAdapter.isLiveTv()) {
-            secondaryActionsAdapter.add(previousLiveTvChannelAction);
+            pillActions.add(channelBarChannelAction);
+            pillActions.add(guideAction);
+            pillActions.add(previousLiveTvChannelAction);
             if (playerAdapter.canRecordLiveTv()) {
-                secondaryActionsAdapter.add(recordAction);
+                pillActions.add(recordAction);
                 recordingStateChanged();
             }
         }
 
-        if (playerAdapter.hasPreviousItem()) {
-            secondaryActionsAdapter.add(skipPreviousAction);
-        }
+        if (pillBar != null) pillBar.setActions(pillActions);
+    }
 
-        if (playerAdapter.hasNextItem()) {
-            secondaryActionsAdapter.add(skipNextAction);
-        }
-
-        if (playerAdapter.hasChapters()) {
-            secondaryActionsAdapter.add(chapterAction);
-        }
-
-        if (!playerAdapter.isLiveTv()) {
-            secondaryActionsAdapter.add(playbackSpeedAction);
-            secondaryActionsAdapter.add(selectQualityAction);
-        }
-
-        secondaryActionsAdapter.add(zoomAction);
+    private void onPillClicked(Action action, View view) {
+        if (action instanceof CustomAction) ((CustomAction) action).onCustomActionClicked(view);
+        onActionClicked(action);
     }
 
     @Override
@@ -318,6 +328,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     }
 
     private void notifyActionChanged(Action action) {
+        if (pillBar != null) pillBar.refresh(action);
         ArrayObjectAdapter adapter = primaryActionsAdapter;
         if (adapter.indexOf(action) >= 0) {
             adapter.notifyArrayItemRangeChanged(adapter.indexOf(action), 1);

@@ -1,6 +1,9 @@
 package org.jellyfin.androidtv.ui.startup.fragment
 
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.add
@@ -29,7 +33,6 @@ import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import org.jellyfin.androidtv.BuildConfig
 import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.auth.model.ConnectedState
 import org.jellyfin.androidtv.auth.model.ConnectingState
@@ -45,6 +48,7 @@ import org.jellyfin.androidtv.ui.base.Text
 import org.jellyfin.androidtv.ui.startup.StartupViewModel
 import org.jellyfin.androidtv.util.ListAdapter
 import org.jellyfin.androidtv.util.MenuBuilder
+import org.jellyfin.androidtv.util.appVersionCaption
 import org.jellyfin.androidtv.util.createBundle
 import org.jellyfin.androidtv.util.getSummary
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -59,6 +63,17 @@ class SelectServerFragment : Fragment() {
 	override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
 		_binding = FragmentSelectServerBinding.inflate(inflater, container, false)
 
+		val welcomeTitle = getString(R.string.welcome_title)
+		val brandEnd = welcomeTitle.indexOf("Jellyfin").takeIf { it >= 0 }?.plus("Jellyfin".length)
+		if (brandEnd != null) binding.welcomeTitle.text = SpannableStringBuilder(welcomeTitle).apply {
+			insert(brandEnd, ".cc")
+			setSpan(
+				ForegroundColorSpan(ContextCompat.getColor(requireContext(), R.color.logo_gradient_stop)),
+				brandEnd,
+				brandEnd + ".cc".length,
+				Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
+			)
+		}
 		// Create spacing for recycler view of 8dp
 		@Suppress("MagicNumber")
 		val serverDivider = SpacingItemDecoration(0, 8)
@@ -199,8 +214,7 @@ class SelectServerFragment : Fragment() {
 		}
 
 		// App info
-		@Suppress("SetTextI18n")
-		binding.appVersion.text = "jellyfin-androidtv ${BuildConfig.VERSION_NAME} ${BuildConfig.BUILD_TYPE}"
+		binding.appVersion.text = appVersionCaption
 
 		// Set focus to fragment
 		binding.root.requestFocus()

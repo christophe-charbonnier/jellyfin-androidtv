@@ -220,6 +220,16 @@
     <string name="lbl_fit">Normal</string>
     <string name="lbl_audio_track">Select audio track</string>
     <string name="lbl_playback_speed">Playback speed</string>
+    <string name="lbl_audio_delay">Audio delay</string>
+    <string name="audio_delay_value_none">No delay</string>
+    <string name="audio_delay_value_later">Audio %1$d ms later</string>
+    <string name="audio_delay_value_earlier">Audio %1$d ms earlier</string>
+    <string name="audio_delay_remote_set">Audio delay: %1$d ms</string>
+    <string name="audio_delay_hint">OK to close</string>
+    <string name="lbl_previous_short">Previous</string>
+    <string name="lbl_next_short">Next</string>
+    <string name="lbl_previous_channel_short">Previous channel</string>
+    <string name="lbl_guide_short">Guide</string>
     <string name="lbl_quality_profile">Quality profile</string>
     <string name="lbl_subtitle_track">Select subtitle track</string>
     <string name="btn_got_it">Got it</string>

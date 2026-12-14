@@ -10,4 +10,9 @@
     <fraction name="lb_focus_zoom_factor_xsmall">@fraction/card_scale_focus</fraction>
     <fraction name="lb_focus_zoom_factor_medium">@fraction/card_scale_focus</fraction>
     <fraction name="lb_focus_zoom_factor_large">@fraction/card_scale_focus</fraction>
+
+    <!-- Make the focused seek bar clearly stand out from the action buttons -->
+    <dimen name="lb_playback_transport_progressbar_bar_height">3dp</dimen>
+    <dimen name="lb_playback_transport_progressbar_active_bar_height">10dp</dimen>
+    <dimen name="lb_playback_transport_progressbar_active_radius">12dp</dimen>
 </resources>

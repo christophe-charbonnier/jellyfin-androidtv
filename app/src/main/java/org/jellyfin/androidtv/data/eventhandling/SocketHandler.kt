@@ -13,12 +13,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.jellyfin.androidtv.R
 import org.jellyfin.androidtv.data.model.DataRefreshService
 import org.jellyfin.androidtv.ui.itemhandling.ItemLauncherHelper
 import org.jellyfin.androidtv.ui.navigation.Destinations
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository
 import org.jellyfin.androidtv.ui.playback.MediaManager
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
+import org.jellyfin.androidtv.ui.playback.overlay.action.AudioDelayAction
 import org.jellyfin.androidtv.ui.playback.setSubtitleIndex
 import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.sdk.api.client.ApiClient
@@ -149,6 +151,13 @@ class SocketHandler(
 
 		subscribeGeneralCommands(setOf(GeneralCommandType.DISPLAY_MESSAGE, GeneralCommandType.SEND_STRING))
 			.onEach { message ->
+				// Remote audio delay control piggybacks on SendString since the server only relays known command names
+				val audioDelay = message["audioDelay"]?.toIntOrNull()
+				if (message.data?.name == GeneralCommandType.SEND_STRING && audioDelay != null) {
+					onAudioDelay(audioDelay)
+					return@onEach
+				}
+
 				val header by message
 				val text by message
 				val string by message
@@ -234,6 +243,21 @@ class SocketHandler(
 			}
 
 			else -> navigationRepository.navigate(Destinations.itemDetails(itemId))
+		}
+	}
+
+	private suspend fun onAudioDelay(delayMs: Int) {
+		val delay = delayMs.coerceIn(-AudioDelayAction.MAX_DELAY_MS, AudioDelayAction.MAX_DELAY_MS)
+
+		withContext(Dispatchers.Main) {
+			val playbackController = playbackControllerContainer.playbackController
+			if (playbackController == null) {
+				Timber.w("Ignoring remote audio delay, no active playback controller")
+				return@withContext
+			}
+
+			playbackController.setAudioDelay(delay)
+			Toast.makeText(context, context.getString(R.string.audio_delay_remote_set, delay), Toast.LENGTH_SHORT).show()
 		}
 	}
 

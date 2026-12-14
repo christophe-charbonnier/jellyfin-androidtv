@@ -710,4 +710,14 @@
     <string name="tv_provider_enabled">Intégrer à l\'écran d\'accueil d\'Android TV</string>
     <string name="tv_provider_enabled_description">Afficher les chaînes et les recommandations Jellyfin sur l\'écran d\'accueil d\'Android TV</string>
     <string name="lbl_3d">3D</string>
+    <string name="lbl_audio_delay">Délai audio</string>
+    <string name="audio_delay_value_none">Aucun délai</string>
+    <string name="audio_delay_value_later">Son retardé de %1$d ms</string>
+    <string name="audio_delay_value_earlier">Son avancé de %1$d ms</string>
+    <string name="audio_delay_hint">OK pour fermer</string>
+    <string name="audio_delay_remote_set">Délai audio : %1$d ms</string>
+    <string name="lbl_previous_short">Précédent</string>
+    <string name="lbl_next_short">Suivant</string>
+    <string name="lbl_previous_channel_short">Chaîne précédente</string>
+    <string name="lbl_guide_short">Guide</string>
 </resources>

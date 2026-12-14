@@ -51,8 +51,6 @@ import org.jellyfin.androidtv.ui.ObservableHorizontalScrollView;
 import org.jellyfin.androidtv.ui.ObservableScrollView;
 import org.jellyfin.androidtv.ui.ProgramGridCell;
 import org.jellyfin.androidtv.ui.ScrollViewListener;
-import org.jellyfin.androidtv.ui.itemhandling.ChapterItemInfoBaseRowItem;
-import org.jellyfin.androidtv.ui.itemhandling.ItemRowAdapter;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuide;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragment;
 import org.jellyfin.androidtv.ui.livetv.LiveTvGuideFragmentHelperKt;
@@ -60,9 +58,7 @@ import org.jellyfin.androidtv.ui.livetv.TvManager;
 import org.jellyfin.androidtv.ui.navigation.Destinations;
 import org.jellyfin.androidtv.ui.navigation.NavigationRepository;
 import org.jellyfin.androidtv.ui.playback.overlay.LeanbackOverlayFragment;
-import org.jellyfin.androidtv.ui.presentation.CardPresenter;
 import org.jellyfin.androidtv.ui.presentation.ChannelCardPresenter;
-import org.jellyfin.androidtv.ui.presentation.MutableObjectAdapter;
 import org.jellyfin.androidtv.ui.presentation.PositionableListRowPresenter;
 import org.jellyfin.androidtv.util.CoroutineUtils;
 import org.jellyfin.androidtv.util.DateTimeExtensionsKt;
@@ -75,7 +71,6 @@ import org.jellyfin.androidtv.util.apiclient.EmptyResponse;
 import org.jellyfin.androidtv.util.sdk.BaseItemExtensionsKt;
 import org.jellyfin.sdk.model.api.BaseItemDto;
 import org.jellyfin.sdk.model.api.BaseItemKind;
-import org.jellyfin.sdk.model.api.ChapterInfo;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -374,12 +369,7 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         @Override
         public void onItemClicked(Presenter.ViewHolder itemViewHolder, Object item,
                                   RowPresenter.ViewHolder rowViewHolder, Row row) {
-            if (item instanceof ChapterItemInfoBaseRowItem) {
-                ChapterItemInfoBaseRowItem rowItem = (ChapterItemInfoBaseRowItem) item;
-                Long start = rowItem.getChapterInfo().getStartPositionTicks() / 10000;
-                playbackControllerContainer.getValue().getPlaybackController().seek(start);
-                hidePopupPanel();
-            } else if (item instanceof BaseItemDto) {
+            if (item instanceof BaseItemDto) {
                 hidePopupPanel();
                 switchChannel(((BaseItemDto) item).getId());
             }
@@ -1145,32 +1135,6 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
         }, 500);
     }
 
-    public void showChapterSelector() {
-        showChapterPanel();
-        mHandler.postDelayed(() -> {
-            if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return;
-
-            int ndx = getCurrentChapterIndex(playbackControllerContainer.getValue().getPlaybackController().getCurrentlyPlayingItem(), playbackControllerContainer.getValue().getPlaybackController().getCurrentPosition() * 10000);
-            if (ndx > 0) {
-                mPopupRowPresenter.setPosition(ndx);
-            }
-            mPopupPanelVisible = true;
-        }, 500);
-    }
-
-    private int getCurrentChapterIndex(BaseItemDto item, long pos) {
-        int ndx = 0;
-        Timber.d("*** looking for chapter at pos: %d", pos);
-        if (item.getChapters() != null) {
-            for (ChapterInfo chapter : item.getChapters()) {
-                Timber.d("*** chapter %d has pos: %d", ndx, chapter.getStartPositionTicks());
-                if (chapter.getStartPositionTicks() > pos) return ndx - 1;
-                ndx++;
-            }
-        }
-        return ndx - 1;
-    }
-
     public void toggleRecording(BaseItemDto item) {
         final BaseItemDto program = item.getCurrentProgram();
 
@@ -1269,29 +1233,12 @@ public class CustomPlaybackOverlayFragment extends Fragment implements LiveTvGui
 
             if (playbackControllerContainer.getValue().getPlaybackController().isLiveTv()) {
                 prepareChannelAdapter();
-            } else {
-                prepareChapterAdapter();
             }
         }
     }
 
     public void clearSkipOverlay() {
         binding.skipOverlay.setTargetPositionMs(null);
-    }
-
-    private void prepareChapterAdapter() {
-        BaseItemDto item = playbackControllerContainer.getValue().getPlaybackController().getCurrentlyPlayingItem();
-        List<ChapterInfo> chapters = item.getChapters();
-
-        if (chapters != null && !chapters.isEmpty()) {
-            // create chapter row for later use
-            ItemRowAdapter chapterAdapter = new ItemRowAdapter(requireContext(), BaseItemExtensionsKt.buildChapterItems(item), new CardPresenter(true, 110), new MutableObjectAdapter<Row>());
-            chapterAdapter.Retrieve();
-            if (mChapterRow != null) mPopupRowAdapter.remove(mChapterRow);
-            mChapterRow = new ListRow(new HeaderItem(requireContext().getString(R.string.chapters)), chapterAdapter);
-            mPopupRowAdapter.add(mChapterRow);
-        }
-
     }
 
     private void prepareChannelAdapter() {

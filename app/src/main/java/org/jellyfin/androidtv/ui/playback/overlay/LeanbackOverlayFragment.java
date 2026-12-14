@@ -2,8 +2,13 @@ package org.jellyfin.androidtv.ui.playback.overlay;
 
 import static org.koin.java.KoinJavaComponent.inject;
 
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -24,6 +29,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     private CustomPlaybackTransportControlGlue playerGlue;
     private VideoPlayerAdapter playerAdapter;
     private boolean shouldShowOverlay = true;
+    private ImageView pauseIndicator;
     private Lazy<PlaybackControllerContainer> playbackControllerContainer = inject(PlaybackControllerContainer.class);
     private final Lazy<UserSettingPreferences> userSettingPreferences = inject(UserSettingPreferences.class);
     private Lazy<ImageLoader> imageLoader = inject(ImageLoader.class);
@@ -51,7 +57,30 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        if (view instanceof ViewGroup) {
+            float density = getResources().getDisplayMetrics().density;
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(0x66000000);
+            circle.setStroke(Math.round(3 * density), 0x99FFFFFF);
+
+            pauseIndicator = new ImageView(requireContext());
+            pauseIndicator.setImageResource(androidx.leanback.R.drawable.lb_ic_pause);
+            pauseIndicator.setBackground(circle);
+            int padding = Math.round(26 * density);
+            pauseIndicator.setPadding(padding, padding, padding, padding);
+            pauseIndicator.setVisibility(View.GONE);
+            int size = Math.round(112 * density);
+            ((ViewGroup) view).addView(pauseIndicator, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        }
+
         super.hideControlsOverlay(false);
+    }
+
+    private void updatePauseIndicator() {
+        if (pauseIndicator == null || playerGlue == null) return;
+        boolean paused = isControlsOverlayVisible() && !playerGlue.isPlaying();
+        pauseIndicator.setVisibility(paused ? View.VISIBLE : View.GONE);
     }
 
     public void initFromView(CustomPlaybackOverlayFragment customPlaybackOverlayFragment) {
@@ -65,12 +94,14 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
             super.showControlsOverlay(runAnimation);
             playerAdapter.getMasterOverlayFragment().show();
         }
+        updatePauseIndicator();
     }
 
     @Override
     public void hideControlsOverlay(boolean runAnimation) {
         super.hideControlsOverlay(runAnimation);
         playerAdapter.getMasterOverlayFragment().hide();
+        updatePauseIndicator();
     }
 
     public void updateCurrentPosition() {
@@ -81,6 +112,7 @@ public class LeanbackOverlayFragment extends PlaybackSupportFragment {
     public void updatePlayState() {
         playerAdapter.updatePlayState();
         playerGlue.updatePlayState();
+        updatePauseIndicator();
     }
 
     public void setShouldShowOverlay(boolean shouldShowOverlay) {

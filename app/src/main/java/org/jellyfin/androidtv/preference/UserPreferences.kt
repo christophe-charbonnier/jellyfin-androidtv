@@ -278,6 +278,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var videoStartDelay = longPreference("video_start_delay", 0)
 
 		/**
+		 * Audio delay relative to video in milliseconds. Positive values delay the audio, negative values advance it.
+		 */
+		var audioDelay = intPreference("audio_delay", 0)
+
+		/**
 		 * The actions to take for each media segment type. Managed by the [MediaSegmentRepository].
 		 */
 		var mediaSegmentActions = stringPreference(

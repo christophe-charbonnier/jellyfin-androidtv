@@ -81,6 +81,7 @@ public class VideoManager {
     private PlaybackControllerNotifiable mPlaybackControllerNotifiable;
     private PlaybackOverlayFragmentHelper _helper;
     public ExoPlayer mExoPlayer;
+    private AudioDelayRenderersFactory audioDelayRenderersFactory;
     private PlayerView mExoPlayerView;
     private Handler mHandler = new Handler();
 
@@ -218,7 +219,8 @@ public class VideoManager {
      */
     private ExoPlayer.Builder configureExoplayerBuilder(Context context, AssHandler assHandler) {
         ExoPlayer.Builder exoPlayerBuilder = new ExoPlayer.Builder(context);
-        DefaultRenderersFactory defaultRendererFactory = new DefaultRenderersFactory(context);
+        AudioDelayRenderersFactory defaultRendererFactory = new AudioDelayRenderersFactory(context);
+        audioDelayRenderersFactory = defaultRendererFactory;
         defaultRendererFactory.setEnableDecoderFallback(true);
         defaultRendererFactory.setExtensionRendererMode(determineExoPlayerExtensionRendererMode());
 
@@ -598,6 +600,15 @@ public class VideoManager {
         Timber.d("Setting playback speed: %f", speed);
 
         mExoPlayer.setPlaybackParameters(new PlaybackParameters(speed));
+    }
+
+    public int getAudioDelay() {
+        return (int) (audioDelayRenderersFactory.getAudioDelayUs() / 1000);
+    }
+
+    public void setAudioDelay(int delayMs) {
+        Timber.d("Setting audio delay: %d ms", delayMs);
+        audioDelayRenderersFactory.setAudioDelayUs(delayMs * 1000L);
     }
 
     public void destroy() {
