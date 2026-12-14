@@ -27,6 +27,7 @@ import org.jellyfin.androidtv.preference.UserPreferences;
 import org.jellyfin.androidtv.preference.constant.ClockBehavior;
 import org.jellyfin.androidtv.ui.playback.PlaybackController;
 import org.jellyfin.androidtv.ui.playback.overlay.action.AndroidAction;
+import org.jellyfin.androidtv.ui.playback.overlay.action.AudioDelayAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.ChannelBarChannelAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.ChapterAction;
 import org.jellyfin.androidtv.ui.playback.overlay.action.ClosedCaptionsAction;
@@ -61,6 +62,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
     private ClosedCaptionsAction closedCaptionsAction;
     private SelectQualityAction selectQualityAction;
     private PlaybackSpeedAction playbackSpeedAction;
+    private AudioDelayAction audioDelayAction;
     private ZoomAction zoomAction;
     private ChapterAction chapterAction;
 
@@ -111,6 +113,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
 
         closedCaptionsAction.removePopup();
         playbackSpeedAction.dismissPopup();
+        audioDelayAction.dismissDialog();
         selectAudioAction.dismissPopup();
         selectQualityAction.dismissPopup();
         zoomAction.dismissPopup();
@@ -200,6 +203,8 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
         selectQualityAction.setLabels(new String[]{context.getString(R.string.lbl_quality_profile)});
         playbackSpeedAction = new PlaybackSpeedAction(context, this, playbackController);
         playbackSpeedAction.setLabels(new String[]{context.getString(R.string.lbl_playback_speed)});
+        audioDelayAction = new AudioDelayAction(context, this);
+        audioDelayAction.setLabels(new String[]{context.getString(R.string.lbl_audio_delay)});
         zoomAction = new ZoomAction(context, this);
         zoomAction.setLabels(new String[]{context.getString(R.string.lbl_zoom)});
         chapterAction = new ChapterAction(context, this);
@@ -282,6 +287,7 @@ public class CustomPlaybackTransportControlGlue extends PlaybackTransportControl
             secondaryActionsAdapter.add(selectQualityAction);
         }
 
+        secondaryActionsAdapter.add(audioDelayAction);
         secondaryActionsAdapter.add(zoomAction);
     }
 
