@@ -160,6 +160,7 @@ public class PlaybackController implements PlaybackControllerNotifiable {
         mVideoManager = mgr;
         mVideoManager.subscribe(this);
         mVideoManager.setZoom(userPreferences.getValue().get(UserPreferences.Companion.getPlayerZoomMode()));
+        mVideoManager.setAudioDelay(userPreferences.getValue().get(UserPreferences.Companion.getAudioDelay()));
         mFragment = fragment;
         directStreamLiveTv = userPreferences.getValue().get(UserPreferences.Companion.getLiveTvDirectPlayEnabled());
     }
@@ -1353,6 +1354,16 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     public void setZoom(@NonNull ZoomMode mode) {
         if (hasInitializedVideoManager())
             mVideoManager.setZoom(mode);
+    }
+
+    public int getAudioDelay() {
+        return hasInitializedVideoManager() ? mVideoManager.getAudioDelay() : userPreferences.getValue().get(UserPreferences.Companion.getAudioDelay());
+    }
+
+    public void setAudioDelay(int delayMs) {
+        userPreferences.getValue().set(UserPreferences.Companion.getAudioDelay(), delayMs);
+        if (hasInitializedVideoManager())
+            mVideoManager.setAudioDelay(delayMs);
     }
 
     /**
